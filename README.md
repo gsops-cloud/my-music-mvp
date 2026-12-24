@@ -2,7 +2,7 @@
 
 Player privado para ouvir no navegador as músicas guardadas no Azure Blob Storage, com login pelo Supabase.
 
-- **Site e API:** Next.js, na pasta `frontend`, publicado na Vercel
+- **Site e API:** Next.js, publicado na Vercel
 - **Login:** Supabase Auth
 - **Músicas:** contêiner privado no Azure Blob Storage
 
@@ -33,7 +33,7 @@ Acesse http://localhost:3000. Depois de alterar o `.env`, rode `docker compose u
 ## Publicar na Vercel
 1. Envie o projeto para um repositório **privado** no GitHub.
 2. Em https://vercel.com/new, importe o repositório.
-3. Em **Root Directory**, escolha `frontend`.
+3. Deixe **Root Directory** vazio.
 4. Em **Environment Variables**, cadastre as cinco variáveis da tabela.
 5. Clique em **Deploy**.
 

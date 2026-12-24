@@ -1,6 +1,6 @@
 services:
   web:
-    build: ./frontend
+    build: .
     container_name: my-music-web
     env_file:
       - .env
