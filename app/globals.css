@@ -37,25 +37,64 @@ input { width: 100%; max-width: 420px; padding: 12px; border-radius: 9px; border
 .error { color: #ff8a93; }
 button:disabled { opacity: .5; cursor: default; }
 .player { flex-wrap: wrap; }
-.mixer { order: -1; flex: 1 0 100%; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 8px 0 14px; border-bottom: 1px solid #2a2a30; }
-.mixer input { margin: 0; padding: 0; border: 0; background: none; accent-color: #f04452; }
-.mixer input:disabled { opacity: .35; }
-.mixer output { color: #f5f5f5; font-variant-numeric: tabular-nums; }
-.mixer p { margin: 0; text-align: center; }
-.faders { display: flex; justify-content: center; gap: clamp(6px, 3vw, 34px); width: 100%; }
-.fader { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 62px; color: #bdbdc5; font-size: 13px; }
-.fader input { writing-mode: vertical-lr; direction: rtl; width: 28px; height: 150px; }
-.pan { width: 100%; max-width: 360px; color: #bdbdc5; font-size: 13px; }
-.pan span { display: flex; justify-content: space-between; margin-bottom: 8px; }
-.pan input { max-width: none; }
-main:has(.mixer) { padding-bottom: 480px; }
-.fader { flex: 0 1 62px; min-width: 0; }
+.mixer { order: -1; flex: 1 0 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 14px 18px 16px; border-radius: 14px; background: linear-gradient(#f4f4f2, #dcdcd8); color: #1b1b1d; box-shadow: inset 0 1px 0 #fff, inset 0 -2px 4px #0003; }
+.mixer p { margin: 0; color: #55555c; text-align: center; }
+.mixer .secondary { padding: 9px 14px; }
+.faders { display: flex; justify-content: center; align-items: stretch; gap: clamp(2px, 2.4vw, 26px); width: 100%; }
+
+/* --cap: comprimento do botão preto; a escala usa a mesma medida para alinhar com ele. */
+.fader { --cap: 50px; flex: 0 1 72px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.fader output { font-variant-numeric: tabular-nums; text-transform: none; white-space: nowrap; }
+.slot { position: relative; display: flex; justify-content: center; width: 100%; height: 200px; }
+.scale { position: absolute; inset: calc(var(--cap) / 2) auto calc(var(--cap) / 2) 50%; width: 58px; transform: translateX(-50%); }
+.scale > span { position: absolute; left: 0; right: 0; height: 0; font-size: 9px; line-height: 0; }
+.scale > span::after { content: ""; position: absolute; left: 14px; right: 0; border-top: 1px solid #1b1b1d99; }
+.mixer input { appearance: none; -webkit-appearance: none; position: relative; margin: 0; padding: 0; border: 0; border-radius: 6px; background: none; cursor: grab; }
+.mixer input:active { cursor: grabbing; }
+.mixer input:disabled { opacity: .4; cursor: default; }
+.mixer input:focus-visible { outline: 2px solid #f04452; outline-offset: 2px; }
+.fader input { writing-mode: vertical-lr; direction: rtl; width: 32px; height: 100%; margin-left: 10px; background: linear-gradient(#0c0c0e, #0c0c0e) center / 7px 100% no-repeat; }
+.fader input::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: var(--cap); border: 0; border-radius: 6px; background: var(--grip); box-shadow: 0 5px 8px #0008, inset 0 1px 1px #fff6; }
+.fader input::-moz-range-thumb { width: 32px; height: var(--cap); border: 0; border-radius: 6px; background: var(--grip); box-shadow: 0 5px 8px #0008, inset 0 1px 1px #fff6; }
+.mixer { --grip: linear-gradient(#fff, #fff) center / 100% 2px no-repeat, repeating-linear-gradient(#0000 0 4px, #0007 4px 6px), linear-gradient(#55565a, #2b2b2e 22%, #161618 48%, #2b2b2e 52%, #0d0d0e); }
+.main { --cap: 62px; }
+
+.leds { display: flex; flex-direction: column; justify-content: center; gap: 9px; padding: 0 6px; font-size: 10px; font-weight: 700; }
+.leds div { display: flex; align-items: center; gap: 6px; }
+.leds span { width: 26px; }
+.leds strong { margin-top: 4px; text-transform: uppercase; }
+.leds i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #0006; background: var(--off); }
+.leds i[data-on] { background: radial-gradient(circle at 35% 30%, #fff, var(--on) 45%); box-shadow: 0 0 7px var(--on); }
+.leds .red { --off: #6d1c1c; --on: #ff2a1f; }
+.leds .yellow { --off: #6b5210; --on: #ffb700; }
+.leds .green { --off: #17502a; --on: #1fd655; }
+
+.pan { width: 100%; max-width: 360px; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.pan span { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.pan output { text-transform: none; }
+.pan input { width: 100%; max-width: none; height: 28px; background: linear-gradient(#0c0c0e, #0c0c0e) center / 100% 6px no-repeat; }
+.pan input::-webkit-slider-thumb { -webkit-appearance: none; width: 44px; height: 26px; border: 0; border-radius: 6px; background: var(--grip-h); box-shadow: 0 4px 6px #0007; }
+.pan input::-moz-range-thumb { width: 44px; height: 26px; border: 0; border-radius: 6px; background: var(--grip-h); box-shadow: 0 4px 6px #0007; }
+.pan { --grip-h: linear-gradient(#fff, #fff) center / 2px 100% no-repeat, repeating-linear-gradient(90deg, #0000 0 4px, #0007 4px 6px), linear-gradient(90deg, #55565a, #2b2b2e 22%, #161618 48%, #2b2b2e 52%, #0d0d0e); }
+main:has(.mixer) { padding-bottom: 540px; }
+
 @media (max-width: 600px) {
   .player { gap: 10px; padding: 12px 16px; }
   .player audio { order: -1; height: 44px; }
   .now { order: -2; }
-  .mixer { order: -3; gap: 12px; padding-top: 0; }
+  .mixer { order: -3; gap: 10px; padding: 10px 6px 12px; }
   .player > button { flex: 1 1 auto; padding: 11px 10px; }
-  .fader input { height: 110px; }
-  main:has(.mixer) { padding-bottom: 600px; }
+  .fader { --cap: 40px; font-size: 10px; }
+  .main { --cap: 48px; }
+  .slot { height: 150px; }
+  .scale { width: 48px; }
+  .fader input, .fader input::-webkit-slider-thumb { width: 26px; }
+  .fader input::-moz-range-thumb { width: 26px; }
+  .leds { gap: 6px; padding: 0; }
+  .leds div { gap: 3px; }
+  .leds i { width: 10px; height: 10px; }
+  .pan { max-width: 320px; }
+  main:has(.mixer) { padding-bottom: 640px; }
 }
+.main .scale > span { left: -7px; }
+.main .scale > span::after { left: 21px; }

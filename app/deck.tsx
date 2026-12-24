@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 const FLAT = { gain: 0, bass: 0, mid: 0, treble: 0, pan: 0 };
 type Effects = typeof FLAT;
 type Channel = keyof Effects;
-type Graph = { context: AudioContext; apply: (effects: Effects) => void };
+type Graph = { context: AudioContext; apply: (effects: Effects) => void; peaks: () => number[] };
 
 const CHANNELS: { key: Channel; label: string; limit: number }[] = [
   { key: "gain", label: "Ganho", limit: 12 },
@@ -14,6 +14,14 @@ const CHANNELS: { key: Channel; label: string; limit: number }[] = [
   { key: "treble", label: "Agudos", limit: 12 },
 ];
 const STORAGE_KEY = "mesa-de-som";
+
+// Luzes de nível, de cima para baixo. "0" equivale a -12 dBFS, como em mesas reais:
+// CLIP acende quando o som passa do máximo e o limitador começa a segurar.
+const LEDS = [
+  { label: "CLIP", from: 0, color: "red" }, { label: "+6", from: -6, color: "yellow" },
+  { label: "0", from: -12, color: "green" }, { label: "-6", from: -18, color: "green" },
+  { label: "-20", from: -32, color: "green" }, { label: "∞", from: -60, color: "green" },
+];
 
 const decibels = (value: number) => `${value > 0 ? "+" : ""}${value} dB`;
 const panText = (value: number) => value === 0 ? "Centro" : `${Math.abs(value)}% ${value < 0 ? "esq." : "dir."}`;
@@ -30,15 +38,72 @@ function buildGraph(audio: HTMLAudioElement): Graph {
   const limiter = new DynamicsCompressorNode(context, { threshold: -1, knee: 0, ratio: 20, attack: 0.003, release: 0.25 });
   context.createMediaElementSource(audio).connect(bass).connect(mid).connect(treble)
     .connect(gain).connect(pan).connect(limiter).connect(context.destination);
+  const splitter = new ChannelSplitterNode(context, { numberOfOutputs: 2 });
+  pan.connect(splitter);
+  const meters = [0, 1].map(channel => {
+    const meter = new AnalyserNode(context, { fftSize: 2048 });
+    splitter.connect(meter, channel);
+    return meter;
+  });
+  const samples = new Float32Array(2048);
   // Transição curta para não dar estalo ao mover o controle.
   const set = (param: AudioParam, value: number) => param.setTargetAtTime(value, context.currentTime, 0.015);
   return {
     context,
+    peaks: () => meters.map(meter => {
+      meter.getFloatTimeDomainData(samples);
+      return 20 * Math.log10(samples.reduce((top, sample) => Math.max(top, Math.abs(sample)), 1e-6));
+    }),
     apply: effects => {
       set(bass.gain, effects.bass); set(mid.gain, effects.mid); set(treble.gain, effects.treble);
       set(gain.gain, 10 ** (effects.gain / 20)); set(pan.pan, effects.pan / 100);
     },
   };
+}
+
+function Leds({ graph }: { graph: React.RefObject<Graph | null> }) {
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let frame = 0;
+    const shown = [-120, -120];
+    const draw = () => {
+      const peaks = graph.current?.peaks() ?? [-120, -120];
+      // Sobe na hora e desce aos poucos, para dar tempo de ver o pico.
+      peaks.forEach((peak, channel) => { shown[channel] = Math.max(peak, shown[channel] - 0.7); });
+      box.current?.querySelectorAll<HTMLElement>("i").forEach((led, index) => {
+        led.toggleAttribute("data-on", shown[index % 2] >= LEDS[Math.floor(index / 2)].from);
+      });
+      frame = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => cancelAnimationFrame(frame);
+  }, [graph]);
+
+  return (
+    <div className="leds" ref={box} aria-hidden="true">
+      {LEDS.map(({ label, color }) => <div key={label}><i className={color}/><i className={color}/><span>{label}</span></div>)}
+      <strong>Nível<br/>L+R</strong>
+    </div>
+  );
+}
+
+type FaderProps = { label: string; text: string; min: number; max: number; marks: number[]; value: number; disabled?: boolean; main?: boolean; onChange: (value: number) => void };
+
+function Fader({ label, text, min, max, marks, value, disabled, main, onChange }: FaderProps) {
+  return (
+    <label className={main ? "fader main" : "fader"}>
+      <output>{text}</output>
+      <span className="slot">
+        <span className="scale" aria-hidden="true">
+          {marks.map(mark => <span key={mark} style={{ top: `${(max - mark) / (max - min) * 100}%` }}>{Math.abs(mark)}</span>)}
+        </span>
+        <input type="range" min={min} max={max} value={value} disabled={disabled} aria-valuetext={text}
+          onChange={event => onChange(Number(event.target.value))}/>
+      </span>
+      {label}
+    </label>
+  );
 }
 
 type Props = { src: string; onPrevious: () => void; onNext: () => void; onFail: () => void };
@@ -76,11 +141,11 @@ export default function Deck({ src, onPrevious, onNext, onFail }: Props) {
 
   useEffect(() => { if (ready && audio.current) audio.current.volume = volume; }, [ready, volume, plain]);
 
-  // O som só passa pela mesa depois do primeiro ajuste; até lá, toca direto.
-  function sync(next: Effects) {
+  // O som só passa pela mesa depois que ela é aberta ou tem algum ajuste; até lá, toca direto.
+  function sync(next: Effects, visible = open) {
     if (!audio.current || !corsWorks.current) return;
     if (!graph.current) {
-      if (isFlat(next)) return;
+      if (isFlat(next) && !visible) return;
       graph.current = buildGraph(audio.current);
     }
     graph.current.apply(next);
@@ -88,6 +153,8 @@ export default function Deck({ src, onPrevious, onNext, onFail }: Props) {
   }
 
   function change(next: Effects) { setEffects(next); sync(next); }
+
+  function toggle() { setOpen(!open); if (!open) sync(effects, true); }
 
   function handleError() {
     if (!plain && !corsWorks.current) { setPlain(true); return; }
@@ -105,25 +172,17 @@ export default function Deck({ src, onPrevious, onNext, onFail }: Props) {
         onVolumeChange={event => { if (ready) setVolume(event.currentTarget.volume); }}
         onEnded={onNext} onError={handleError}/>
       <button className="secondary" onClick={onNext}>Próxima</button>
-      <button className="secondary" aria-expanded={open} aria-controls="mixer" onClick={() => setOpen(!open)}>Mesa de som</button>
+      <button className="secondary" aria-expanded={open} aria-controls="mixer" onClick={toggle}>Mesa de som</button>
 
       {open && <section id="mixer" className="mixer" aria-label="Mesa de som">
         <div className="faders">
-          <label className="fader">
-            <output>{Math.round(volume * 100)}%</output>
-            <input type="range" min={0} max={100} value={Math.round(volume * 100)}
-              onChange={event => setVolume(Number(event.target.value) / 100)}/>
-            Volume
-          </label>
           {CHANNELS.map(({ key, label, limit }) => (
-            <label className="fader" key={key}>
-              <output>{decibels(effects[key])}</output>
-              <input type="range" min={-limit} max={limit} value={effects[key]} disabled={plain}
-                aria-valuetext={decibels(effects[key])}
-                onChange={event => change({ ...effects, [key]: Number(event.target.value) })}/>
-              {label}
-            </label>
+            <Fader key={key} label={label} text={decibels(effects[key])} min={-limit} max={limit} marks={[12, 6, 0, -6, -12]}
+              value={effects[key]} disabled={plain} onChange={value => change({ ...effects, [key]: value })}/>
           ))}
+          <Leds graph={graph}/>
+          <Fader main label="Volume" text={`${Math.round(volume * 100)}%`} min={0} max={100} marks={[100, 75, 50, 25, 0]}
+            value={Math.round(volume * 100)} onChange={value => setVolume(value / 100)}/>
         </div>
         <label className="pan">
           <span>Balanço <output>{panText(effects.pan)}</output></span>
