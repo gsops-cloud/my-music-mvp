@@ -1,0 +1,37 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: #0b0b0d; color: #f5f5f5; font-family: Arial, Helvetica, sans-serif; }
+button { cursor: pointer; border: 0; border-radius: 10px; padding: 12px 16px; font-weight: 700; }
+.secondary { background: #26262b; color: #eee; }
+main { max-width: 1050px; margin: 0 auto; padding: 36px 22px 150px; }
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 44px; }
+.brand { font-size: 22px; font-weight: 800; letter-spacing: -.7px; }
+.brand span { color: #f04452; }
+h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.04; margin: 12px 0; letter-spacing: -2px; }
+.muted { color: #a2a2aa; line-height: 1.6; }
+.panel { background: #17171b; border: 1px solid #2a2a30; border-radius: 18px; padding: 22px; margin-top: 26px; }
+.status { margin-top: 14px; color: #bdbdc5; font-size: 14px; white-space: pre-wrap; }
+input { width: 100%; max-width: 420px; padding: 12px; border-radius: 9px; border: 1px solid #393940; background: #101014; color: white; margin: 8px 0 12px; }
+@media (max-width: 600px) { main { padding: 24px 16px 220px; } header { margin-bottom: 34px; } .panel { padding: 17px; } }
+.track { display: block; width: 100%; padding: 13px 8px; border-radius: 0; border-bottom: 1px solid #29292f; background: none; color: inherit; text-align: left; content-visibility: auto; contain-intrinsic-size: auto 60px; }
+.track:hover { background: #202026; }
+.track.active strong { color: #f04452; }
+.track small, .now small { display: block; margin-top: 4px; color: #9999a3; font-weight: 400; }
+.player { position: fixed; inset: auto 0 0; display: flex; align-items: center; gap: 12px; padding: 14px 22px; background: #17171b; border-top: 1px solid #2a2a30; }
+.player audio { flex: 2; min-width: 0; }
+.now { flex: 1; min-width: 0; }
+.now strong, .now small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+@media (max-width: 600px) { .player { flex-wrap: wrap; } .now, .player audio { flex: 1 0 100%; } }
+.back { display: inline-block; padding: 8px 0; color: #bdbdc5; text-decoration: none; }
+.back:hover { color: white; }
+.folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-top: 26px; }
+.folder { padding: 26px 20px; background: #17171b; border: 1px solid #2a2a30; border-radius: 18px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.folder:hover { border-color: #f04452; }
+.folder strong { font-size: 20px; }
+.folder small { display: block; margin-top: 6px; color: #9999a3; }
+.menu { display: flex; gap: 10px; }
+.primary { background: #f04452; color: #0b0b0d; }
+.login { max-width: 440px; padding-top: 12vh; }
+.login input { max-width: none; font-size: 16px; }
+.login label { color: #bdbdc5; font-size: 14px; }
+.login .primary { width: 100%; margin-top: 8px; }
+.error { color: #ff8a93; }
