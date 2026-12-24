@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import Deck from "./deck";
 import type { Track } from "../lib/storage";
 
 const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -115,11 +116,8 @@ export default function Player() {
 
       {current && <footer className="player">
         <div className="now"><strong>{title(current)}</strong><small>{current.path}</small></div>
-        <button className="secondary" onClick={() => skip(-1)}>Anterior</button>
-        <audio controls autoPlay src={`/api/stream?name=${encodeURIComponent(current.id)}`}
-          onEnded={() => skip(1)}
-          onError={() => setStatus(`Não foi possível tocar "${current.name}". O navegador pode não aceitar esse formato.`)}/>
-        <button className="secondary" onClick={() => skip(1)}>Próxima</button>
+        <Deck src={`/api/stream?name=${encodeURIComponent(current.id)}`} onPrevious={() => skip(-1)} onNext={() => skip(1)}
+          onFail={() => setStatus(`Não foi possível tocar "${current.name}". O navegador pode não aceitar esse formato.`)}/>
       </footer>}
     </main>
   );

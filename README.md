@@ -44,3 +44,15 @@ Ao mudar uma variável na Vercel, faça um novo deploy para ela valer.
 - Ao tocar, o servidor gera um link temporário (6 horas), só de leitura e válido para aquela música. O navegador toca direto do Azure.
 - O sistema não altera nem apaga arquivos no Azure.
 - Alguns formatos, como WMA, não tocam nos navegadores.
+- A mesa de som tem volume, ganho, graves, médios, agudos e balanço. Os ajustes ficam salvos no navegador.
+
+## Liberar a mesa de som (CORS)
+Sem isso, só o volume funciona. No portal do Azure, abra a conta de armazenamento, vá em **Configurações > Compartilhamento de recursos (CORS) > Serviço Blob** e adicione:
+
+| Campo | Valor |
+|---|---|
+| Origens permitidas | `https://my-music-mvp.vercel.app,http://localhost:3000` |
+| Métodos permitidos | `GET` |
+| Cabeçalhos permitidos | `*` |
+| Cabeçalhos expostos | `Content-Range,Content-Length,Accept-Ranges` |
+| Idade máxima | `3600` |
