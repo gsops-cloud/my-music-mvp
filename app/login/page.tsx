@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { isConfigured, isLoggedIn } from "../../lib/auth";
+import { isLoggedIn, missingSettings } from "../../lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +12,9 @@ const ERRORS: Record<string, string> = {
 export default async function Login({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   if (await isLoggedIn()) redirect("/");
   const { erro } = await searchParams;
-  const message = !isConfigured()
-    ? "Login não configurado. Preencha SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY e ALLOWED_EMAILS."
+  const missing = missingSettings();
+  const message = missing.length
+    ? `Login não configurado. Falta preencher: ${missing.join(", ")}.`
     : erro ? ERRORS[erro] || ERRORS.servico : "";
 
   return (

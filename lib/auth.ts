@@ -1,8 +1,13 @@
 import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
+/** Nomes (nunca valores) das variáveis de login ausentes ou vazias. */
+export function missingSettings() {
+  return ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "ALLOWED_EMAILS"].filter(name => !process.env[name]?.trim());
+}
+
 export function isConfigured() {
-  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY && process.env.ALLOWED_EMAILS?.trim());
+  return missingSettings().length === 0;
 }
 
 // Segunda barreira: mesmo que alguém consiga criar uma conta no Supabase,
