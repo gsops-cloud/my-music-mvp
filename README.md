@@ -42,6 +42,8 @@ Ao mudar uma variável na Vercel, faça um novo deploy para ela valer.
 ## Como funciona
 - As pastas do player são as pastas do contêiner. Para criar uma, envie as músicas dentro dela (ex.: `forro/musica.mp3`).
 - Ao tocar, o servidor gera um link temporário (6 horas), só de leitura e válido para aquela música. O navegador toca direto do Azure.
+- No fim de uma pasta, o player continua na próxima; depois da última, volta à primeira.
+- No celular, a tela de bloqueio mostra o nome da música e os botões Anterior e Próxima.
 - O sistema não altera nem apaga arquivos no Azure.
 - Alguns formatos, como WMA, não tocam nos navegadores.
 - A mesa de som tem volume, ganho, graves, médios, agudos, balanço e luzes de nível (L+R). Os ajustes ficam salvos no navegador.

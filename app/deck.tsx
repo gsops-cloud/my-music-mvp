@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 const FLAT = { gain: 0, bass: 0, mid: 0, treble: 0, pan: 0 };
 type Effects = typeof FLAT;
@@ -106,9 +107,9 @@ function Fader({ label, text, min, max, marks, value, disabled, main, onChange }
   );
 }
 
-type Props = { src: string; onPrevious: () => void; onNext: () => void; onFail: () => void };
+type Props = { src: string; title: string; folder: string; onSkip: (step: 1 | -1) => void; onFail: () => void };
 
-export default function Deck({ src, onPrevious, onNext, onFail }: Props) {
+export default function Deck({ src, title, folder, onSkip, onFail }: Props) {
   const audio = useRef<HTMLAudioElement>(null);
   const graph = useRef<Graph | null>(null);
   const corsWorks = useRef(false);
@@ -156,6 +157,29 @@ export default function Deck({ src, onPrevious, onNext, onFail }: Props) {
 
   function toggle() { setOpen(!open); if (!open) sync(effects, true); }
 
+  // Troca a música e dá play no mesmo instante: com a tela bloqueada, o celular
+  // pode encerrar o áudio se houver uma pausa entre uma música e outra.
+  function skip(step: 1 | -1) {
+    const before = audio.current?.getAttribute("src");
+    flushSync(() => onSkip(step));
+    if (!audio.current) return;
+    if (audio.current.getAttribute("src") === before) audio.current.currentTime = 0;
+    audio.current.play().catch(() => { /* Falhas de carregamento chegam em onError. */ });
+  }
+
+  // Nome da música e botões na tela de bloqueio, na notificação e no fone.
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    navigator.mediaSession.metadata = new MediaMetadata({ title, artist: folder || "My Music", album: "My Music" });
+  }, [title, folder]);
+
+  // Sem lista de dependências: os botões precisam sempre da fila atual.
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    navigator.mediaSession.setActionHandler("previoustrack", () => skip(-1));
+    navigator.mediaSession.setActionHandler("nexttrack", () => skip(1));
+  });
+
   function handleError() {
     if (!plain && !corsWorks.current) { setPlain(true); return; }
     if (plain) setPlain(false);
@@ -164,14 +188,14 @@ export default function Deck({ src, onPrevious, onNext, onFail }: Props) {
 
   return (
     <>
-      <button className="secondary" onClick={onPrevious}>Anterior</button>
+      <button className="secondary" onClick={() => skip(-1)}>Anterior</button>
       <audio key={plain ? "plain" : "effects"} ref={audio} controls autoPlay
         crossOrigin={plain ? undefined : "anonymous"} src={src}
         onLoadedMetadata={() => { if (!plain) corsWorks.current = true; }}
         onPlay={() => sync(effects)}
         onVolumeChange={event => { if (ready) setVolume(event.currentTarget.volume); }}
-        onEnded={onNext} onError={handleError}/>
-      <button className="secondary" onClick={onNext}>Próxima</button>
+        onEnded={() => skip(1)} onError={handleError}/>
+      <button className="secondary" onClick={() => skip(1)}>Próxima</button>
       <button className="secondary" aria-expanded={open} aria-controls="mixer" onClick={toggle}>Mesa de som</button>
 
       {open && <section id="mixer" className="mixer" aria-label="Mesa de som">

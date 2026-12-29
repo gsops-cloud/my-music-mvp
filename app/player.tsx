@@ -76,9 +76,15 @@ export default function Player() {
   // A fila é a lista de onde a música foi escolhida e continua tocando ao navegar por outras pastas.
   function play(track: Track, list: Track[]) { setStatus(""); setQueue(list); setCurrent(track); }
 
-  function skip(step: number) {
-    const next = queue[queue.findIndex(track => track.id === current?.id) + step];
-    if (next) play(next, queue);
+  // No fim da fila, segue para a próxima pasta; depois da última, volta à primeira.
+  function skip(step: 1 | -1) {
+    if (!current) return;
+    const next = queue[queue.findIndex(track => track.id === current.id) + step];
+    if (next) { play(next, queue); return; }
+    const paths = [...new Set(tracks.map(track => track.path))];
+    const path = paths.at((paths.indexOf(current.path) + step) % paths.length);
+    const list = tracks.filter(track => track.path === path);
+    if (list.length) play(list[step > 0 ? 0 : list.length - 1], list);
   }
 
   return (
@@ -116,7 +122,7 @@ export default function Player() {
 
       {current && <footer className="player">
         <div className="now"><strong>{title(current)}</strong><small>{current.path}</small></div>
-        <Deck src={`/api/stream?name=${encodeURIComponent(current.id)}`} onPrevious={() => skip(-1)} onNext={() => skip(1)}
+        <Deck src={`/api/stream?name=${encodeURIComponent(current.id)}`} title={title(current)} folder={label(current.path)} onSkip={skip}
           onFail={() => setStatus(`Não foi possível tocar "${current.name}". O navegador pode não aceitar esse formato.`)}/>
       </footer>}
     </main>
