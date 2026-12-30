@@ -113,3 +113,10 @@ h2 + .folders, .create + .folders { margin-top: 16px; }
 .pick { display: flex; align-items: center; gap: 14px; }
 .pick > span { flex: none; width: 28px; height: 28px; border: 1px solid #4a4a52; border-radius: 50%; line-height: 26px; text-align: center; }
 .pick.chosen > span { background: #f04452; border-color: #f04452; color: #0b0b0d; }
+.button { display: inline-block; border-radius: 10px; padding: 12px 16px; font-size: 13.333px; font-weight: 700; text-decoration: none; }
+.send { order: -4; flex: 1 0 100%; max-height: 45vh; overflow-y: auto; }
+.send-title { display: flex; align-items: center; justify-content: space-between; overflow-wrap: anywhere; }
+.send .create { margin-top: 12px; }
+.send .track { padding: 9px 8px; }
+main:has(.send) { padding-bottom: calc(45vh + 220px); }
+main:has(.send):has(.mixer) { padding-bottom: calc(45vh + 640px); }

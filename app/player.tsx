@@ -10,13 +10,18 @@ const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036
 const label = (folder: string) => { const name = folder.split("/").pop() || ""; return name.charAt(0).toUpperCase() + name.slice(1); };
 const inside = (track: Track, folder: string) => !folder || track.path === folder || track.path.startsWith(`${folder}/`);
 const plural = (count: number) => `${count} ${count === 1 ? "música" : "músicas"}`;
-const link = (folder: string) => `#/${folder.split("/").map(encodeURIComponent).join("/")}`;
+const encodePath = (folder: string) => folder.split("/").map(encodeURIComponent).join("/");
+const link = (folder: string) => `#/${encodePath(folder)}`;
+// Endereços: #/pasta (ouvir), #playlist=id (ver a playlist) e #playlist=id/pasta (escolher músicas para ela).
 const PLAYLIST_HASH = "#playlist=";
 const playlistLink = (id: string) => PLAYLIST_HASH + id;
-const playlistFromHash = () => window.location.hash.startsWith(PLAYLIST_HASH) ? window.location.hash.slice(PLAYLIST_HASH.length) : "";
-function folderFromHash() {
-  if (playlistFromHash()) return "";
-  try { return decodeURIComponent(window.location.hash.replace(/^#\/?/, "")); } catch { return ""; }
+const pickLink = (id: string, folder = "") => `${PLAYLIST_HASH}${id}/${encodePath(folder)}`;
+function readHash() {
+  const hash = window.location.hash;
+  const decode = (path: string) => { try { return decodeURIComponent(path); } catch { return ""; } };
+  if (!hash.startsWith(PLAYLIST_HASH)) return { id: "", picking: false, folder: decode(hash.replace(/^#\/?/, "")) };
+  const [id, ...path] = hash.slice(PLAYLIST_HASH.length).split("/");
+  return { id, picking: path.length > 0, folder: decode(path.join("/")) };
 }
 const title = (track: Track) => track.name.replace(/\.[^.]+$/, "");
 
@@ -43,9 +48,9 @@ export default function Player() {
   const [playlists, setPlaylists] = useState<Playlist[] | null>(null);
   const [playlistsError, setPlaylistsError] = useState("");
   const [openId, setOpenId] = useState(""); // Playlist aberta na tela.
-  const [pickingId, setPickingId] = useState(""); // Playlist recebendo músicas.
+  const [picking, setPicking] = useState(false); // Escolhendo músicas para a playlist aberta.
+  const [sending, setSending] = useState(false); // Painel "adicionar à playlist" do player.
   const [playingId, setPlayingId] = useState(""); // Playlist de onde vem a música atual.
-  const [newName, setNewName] = useState("");
   const [saving, setSaving] = useState<string[]>([]);
 
   // Separado da biblioteca: se as playlists falharem, as músicas continuam tocando.
@@ -73,8 +78,8 @@ export default function Player() {
   // A pasta aberta fica no endereço (#/forro), então o botão Voltar do navegador funciona.
   useEffect(() => {
     const sync = () => {
-      const id = playlistFromHash();
-      setFolder(folderFromHash()); setOpenId(id); setPickingId(picking => picking === id ? id : "");
+      const place = readHash();
+      setFolder(place.folder); setOpenId(place.id); setPicking(place.picking);
       setSearch(""); window.scrollTo(0, 0);
     };
     sync();
@@ -83,19 +88,18 @@ export default function Player() {
   }, []);
 
   const searching = search.trim() !== "";
-  const picking = openId !== "" && pickingId === openId;
   const playlist = playlists?.find(item => item.id === openId);
 
   const tracksById = useMemo(() => new Map(tracks.map(track => [track.id, track])), [tracks]);
   // Músicas apagadas ou renomeadas no Azure ficam de fora.
   const songsOf = (list: Playlist) => list.tracks.flatMap(id => tracksById.get(id) ?? []);
 
-  // Na playlist: as músicas dela ou, ao escolher, a biblioteca toda.
+  // Na playlist: as músicas dela. Ao escolher músicas, vale a navegação por pastas, igual à de ouvir.
   // Na pasta com busca: tudo que combina nela e nas subpastas. Sem busca: só as músicas da própria pasta.
   const visible = useMemo(() => {
     const term = normalize(search.trim());
     const matches = (track: Track) => normalize(track.id).includes(term);
-    if (openId) return (picking ? tracks : playlist ? songsOf(playlist) : []).filter(matches);
+    if (openId && !picking) return playlist ? songsOf(playlist).filter(matches) : [];
     return tracks.filter(track => term
       ? inside(track, folder) && matches(track)
       : track.path === folder);
@@ -137,14 +141,17 @@ export default function Player() {
     if (list.length) play(list[step > 0 ? 0 : list.length - 1], list);
   }
 
-  async function createPlaylist(event: React.FormEvent) {
+  // Com uma música, a playlist nova já nasce com ela; sem, abre as pastas para escolher.
+  async function createPlaylist(event: React.FormEvent<HTMLFormElement>, track?: Track) {
     event.preventDefault();
+    const form = event.currentTarget;
     setStatus("");
     try {
-      const created: Playlist = await api("/api/playlists", "POST", { name: newName });
+      const created: Playlist = await api("/api/playlists", "POST", { name: new FormData(form).get("name") });
       setPlaylists(list => [...(list ?? []), created]);
-      setNewName(""); setPickingId(created.id);
-      window.location.hash = playlistLink(created.id);
+      form.reset();
+      if (track) await toggleTrack(created, track);
+      else window.location.hash = pickLink(created.id);
     } catch (error) { setStatus(problem(error)); }
   }
 
@@ -185,9 +192,14 @@ export default function Player() {
   const heading = openId ? playlist?.name ?? "Playlist" : folder ? label(folder) : "Sua música.";
   const placeholder = openId && !picking ? "Buscar nesta playlist" : folder ? `Buscar em ${label(folder)}` : "Buscar em todas as pastas";
   const emptyMessage = searching ? "Nenhuma música encontrada."
-    : !openId ? "Esta pasta não existe ou está vazia."
+    : !openId || picking && playlist ? "Esta pasta não existe ou está vazia."
     : playlist ? "Esta playlist está vazia. Clique em Adicionar músicas."
     : playlists ? "Esta playlist não existe." : "";
+
+  const browsing = !openId || picking && playlist !== undefined; // Navegando por pastas, para ouvir ou escolher.
+  const folderLink = (path: string) => openId ? pickLink(openId, path) : link(path);
+  const back = !openId || folder ? { href: folderLink(parent), text: parent ? label(parent) : openId ? "Todas as pastas" : "Início" }
+    : picking ? { href: playlistLink(openId), text: playlist?.name ?? "Playlist" } : { href: link(""), text: "Início" };
 
   return (
     <main>
@@ -198,10 +210,10 @@ export default function Player() {
           <form action="/auth/logout" method="post"><button className="secondary">Sair</button></form>
         </div>
       </header>
-      {(folder || openId) && <a className="back" href={link(parent)}>← {parent ? label(parent) : "Início"}</a>}
+      {(folder || openId) && <a className="back" href={back.href}>← {back.text}</a>}
       <h1>{heading}</h1>
       {playlist && <div className="menu actions">
-        <button className="primary" aria-expanded={picking} onClick={() => { setPickingId(picking ? "" : openId); setSearch(""); }}>{picking ? "Concluir" : "Adicionar músicas"}</button>
+        <a className="button primary" href={picking ? playlistLink(openId) : pickLink(openId)}>{picking ? "Concluir" : "Adicionar músicas"}</a>
         <button className="secondary" onClick={() => renamePlaylist(playlist)}>Renomear</button>
         <button className="secondary" onClick={() => deletePlaylist(playlist)}>Excluir</button>
       </div>}
@@ -213,10 +225,9 @@ export default function Player() {
 
       {!searching && !folder && !openId && playlists && <section aria-labelledby="playlists">
         <h2 id="playlists">Minhas playlists</h2>
-        <form className="create" onSubmit={createPlaylist}>
-          <input aria-label="Nome da nova playlist" placeholder="Nome da nova playlist" maxLength={80} required
-            value={newName} onChange={event => setNewName(event.target.value)}/>
-          <button className="primary" disabled={!newName.trim()}>Criar playlist</button>
+        <form className="create" onSubmit={event => createPlaylist(event)}>
+          <input name="name" aria-label="Nome da nova playlist" placeholder="Nome da nova playlist" maxLength={80} required/>
+          <button className="primary">Criar playlist</button>
         </form>
         {playlists.length > 0 && <nav className="folders" aria-label="Playlists">
           {playlists.map(item => (
@@ -225,14 +236,15 @@ export default function Player() {
         </nav>}
       </section>}
 
-      {!searching && !folder && !openId && folders.length > 0 && <h2>Pastas</h2>}
-      {!searching && !openId && folders.length > 0 && <nav className="folders" aria-label="Pastas">
+      {!searching && !folder && browsing && folders.length > 0 && <h2>{picking ? "Escolha uma pasta" : "Pastas"}</h2>}
+      {picking && folder && <h2>{label(folder)}</h2>}
+      {!searching && browsing && folders.length > 0 && <nav className="folders" aria-label="Pastas">
         {folders.map(([path, count]) => (
-          <a key={path} className="folder" href={link(path)}><strong>{label(path)}</strong><small>{plural(count)}</small></a>
+          <a key={path} className="folder" href={folderLink(path)}><strong>{label(path)}</strong><small>{plural(count)}</small></a>
         ))}
       </nav>}
 
-      {!loading && tracks.length > 0 && !visible.length && (searching || openId || !folders.length) &&
+      {!loading && tracks.length > 0 && !visible.length && (searching || !browsing || !folders.length) &&
         <p className="muted">{emptyMessage}</p>}
 
       {visible.length > 0 && <section className="panel">
@@ -242,7 +254,7 @@ export default function Player() {
           return (
             <button key={track.id} className={`track pick ${chosen ? "chosen" : ""}`} aria-pressed={chosen} onClick={() => toggleTrack(playlist, track)}>
               <span aria-hidden="true">{chosen ? "✓" : "+"}</span>
-              <div><strong>{title(track)}</strong><small>{track.path}</small></div>
+              <div><strong>{title(track)}</strong>{searching && <small>{track.path}</small>}</div>
             </button>
           );
         })}
@@ -263,6 +275,24 @@ export default function Player() {
 
       {current && <footer className="player">
         <div className="now"><strong>{title(current)}</strong><small>{playingName ?? current.path}</small></div>
+        <button className="secondary" aria-expanded={sending} aria-controls="send" onClick={() => setSending(!sending)}>+ Playlist</button>
+        {sending && <section id="send" className="send" aria-label="Adicionar à playlist">
+          <div className="send-title"><strong>Adicionar &quot;{title(current)}&quot; à playlist</strong>
+            <button className="remove" aria-label="Fechar" onClick={() => setSending(false)}>✕</button></div>
+          {(status || playlistsError) && <p className="error" role="alert">{status || playlistsError}</p>}
+          {playlists?.map(item => {
+            const chosen = item.tracks.includes(current.id);
+            return (
+              <button key={item.id} className={`track pick ${chosen ? "chosen" : ""}`} aria-pressed={chosen} onClick={() => toggleTrack(item, current)}>
+                <span aria-hidden="true">{chosen ? "✓" : "+"}</span><strong>{item.name}</strong>
+              </button>
+            );
+          })}
+          {playlists && <form className="create" onSubmit={event => createPlaylist(event, current)}>
+            <input name="name" aria-label="Nova playlist com esta música" placeholder="Nova playlist com esta música" maxLength={80} required/>
+            <button className="primary">Criar</button>
+          </form>}
+        </section>}
         <Deck src={`/api/stream?name=${encodeURIComponent(current.id)}`} title={title(current)} folder={playingName ?? label(current.path)} onSkip={skip}
           onFail={() => setStatus(`Não foi possível tocar "${current.name}". O navegador pode não aceitar esse formato.`)}/>
       </footer>}

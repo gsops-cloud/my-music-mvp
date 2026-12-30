@@ -49,7 +49,7 @@ Ao mudar uma variável na Vercel, faça um novo deploy para ela valer.
 - Ao tocar, o servidor gera um link temporário (6 horas), só de leitura e válido para aquela música. O navegador toca direto do Azure.
 - No fim de uma pasta, o player continua na próxima; depois da última, volta à primeira.
 - Várias pessoas podem usar ao mesmo tempo. Todas veem a mesma biblioteca, mas cada uma só vê as próprias playlists.
-- Para montar uma playlist, dê um nome a ela na tela inicial e toque nas músicas que quer incluir. Ao tocar, ela recomeça quando chega ao fim.
+- Para montar uma playlist, dê um nome a ela na tela inicial, abra as pastas e toque nas músicas que quer incluir. Durante uma música, o botão **+ Playlist** do player envia a que está tocando para uma playlist existente ou nova. Ao tocar, ela recomeça quando chega ao fim.
 - Se uma música for renomeada, movida ou apagada no Azure, ela deixa de aparecer nas playlists.
 - No celular, a tela de bloqueio mostra o nome da música e os botões Anterior e Próxima.
 - O sistema não altera nem apaga arquivos no Azure.
