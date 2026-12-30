@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isAllowed, isConfigured, supabaseWith } from "./lib/auth";
+import { hasUser, isConfigured, supabaseWith } from "./lib/auth";
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -15,8 +15,7 @@ export async function middleware(request: NextRequest) {
         Object.entries(headers ?? {}).forEach(([key, value]) => response.headers.set(key, value));
       },
     });
-    const { data } = await supabase.auth.getClaims();
-    loggedIn = isAllowed(data?.claims?.email);
+    loggedIn = await hasUser(supabase);
   }
 
   const { pathname } = request.nextUrl;

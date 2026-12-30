@@ -98,3 +98,18 @@ main:has(.mixer) { padding-bottom: 540px; }
 }
 .main .scale > span { left: -7px; }
 .main .scale > span::after { left: 21px; }
+
+h2 { margin: 34px 0 8px; font-size: 22px; }
+.login h2 { margin-top: 18px; }
+.actions { flex-wrap: wrap; margin: 4px 0 12px; }
+.create { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.create input { flex: 1 1 220px; margin: 0; }
+h2 + .folders, .create + .folders { margin-top: 16px; }
+.row { display: flex; align-items: center; border-bottom: 1px solid #29292f; }
+.row .track { flex: 1; min-width: 0; border-bottom: 0; }
+.track { overflow-wrap: anywhere; }
+.remove { background: none; color: #9999a3; }
+.remove:hover { color: #ff8a93; }
+.pick { display: flex; align-items: center; gap: 14px; }
+.pick > span { flex: none; width: 28px; height: 28px; border: 1px solid #4a4a52; border-radius: 50%; line-height: 26px; text-align: center; }
+.pick.chosen > span { background: #f04452; border-color: #f04452; color: #0b0b0d; }

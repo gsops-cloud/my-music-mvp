@@ -1,11 +1,11 @@
-import { isAllowed, isConfigured, redirectTo, supabaseServer } from "../../../lib/auth";
+import { isConfigured, redirectTo, supabaseServer } from "../../../lib/auth";
 
 export async function POST(request: Request) {
   if (!isConfigured()) return redirectTo("/login");
   const form = await request.formData();
   const email = String(form.get("email") || "").trim();
   const password = String(form.get("password") || "");
-  if (!email || !password || !isAllowed(email)) return redirectTo("/login?erro=credenciais");
+  if (!email || !password) return redirectTo("/login?erro=credenciais");
 
   const { error } = await (await supabaseServer()).auth.signInWithPassword({ email, password });
   if (!error) return redirectTo("/");

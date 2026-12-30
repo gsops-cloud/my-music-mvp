@@ -1,9 +1,10 @@
 # My Music
 
-Player privado para ouvir no navegador as músicas guardadas no Azure Blob Storage, com login pelo Supabase.
+Player privado para ouvir no navegador as músicas guardadas no Azure Blob Storage, com login pelo Supabase. Cada pessoa tem o próprio acesso e as próprias playlists.
 
 - **Site e API:** Next.js, publicado na Vercel
 - **Login:** Supabase Auth
+- **Playlists:** banco de dados do Supabase
 - **Músicas:** contêiner privado no Azure Blob Storage
 
 ## Variáveis de ambiente
@@ -14,14 +15,18 @@ Player privado para ouvir no navegador as músicas guardadas no Azure Blob Stora
 | `AZURE_CONTAINER` | Nome do contêiner (`musicas`) |
 | `SUPABASE_URL` | URL do projeto, em **Connect** no painel do Supabase |
 | `SUPABASE_PUBLISHABLE_KEY` | Chave publicável (`sb_publishable_...`), no mesmo lugar |
-| `ALLOWED_EMAILS` | E-mails que podem entrar, separados por vírgula |
 
 A cadeia de conexão dá controle total da conta de armazenamento. Nunca a envie ao Git nem use o prefixo `NEXT_PUBLIC_` nela.
 
 ## Configurar o Supabase
 1. Crie um projeto em https://supabase.com/dashboard.
-2. Em **Authentication > Users > Add user**, crie seu usuário com e-mail e senha, já confirmado.
-3. Em **Authentication > Sign In / Providers**, desligue **Allow new users to sign up**.
+2. Em **Authentication > Sign In / Providers**, desligue **Allow new users to sign up**. Todo usuário do Supabase pode entrar no site, então só você deve criar contas.
+3. Em **SQL Editor > New query**, cole o conteúdo de [supabase/playlists.sql](supabase/playlists.sql) e clique em **Run**. Isso cria as tabelas das playlists.
+
+### Cadastrar uma pessoa
+Em **Authentication > Users > Add user**, informe e-mail e senha e deixe o usuário já confirmado. Ela pode entrar na hora, sem mudar variáveis nem publicar de novo.
+
+Para tirar o acesso, exclua o usuário na mesma tela. As playlists dele são apagadas junto, e uma sessão aberta pode durar até o token expirar (1 hora, no padrão do Supabase).
 
 ## Rodar neste computador
 Copie `.env.example` para `.env`, preencha e rode:
@@ -34,7 +39,7 @@ Acesse http://localhost:3000. Depois de alterar o `.env`, rode `docker compose u
 1. Envie o projeto para um repositório **privado** no GitHub.
 2. Em https://vercel.com/new, importe o repositório.
 3. Deixe **Root Directory** vazio.
-4. Em **Environment Variables**, cadastre as cinco variáveis da tabela.
+4. Em **Environment Variables**, cadastre as quatro variáveis da tabela.
 5. Clique em **Deploy**.
 
 Ao mudar uma variável na Vercel, faça um novo deploy para ela valer.
@@ -43,6 +48,9 @@ Ao mudar uma variável na Vercel, faça um novo deploy para ela valer.
 - As pastas do player são as pastas do contêiner. Para criar uma, envie as músicas dentro dela (ex.: `forro/musica.mp3`).
 - Ao tocar, o servidor gera um link temporário (6 horas), só de leitura e válido para aquela música. O navegador toca direto do Azure.
 - No fim de uma pasta, o player continua na próxima; depois da última, volta à primeira.
+- Várias pessoas podem usar ao mesmo tempo. Todas veem a mesma biblioteca, mas cada uma só vê as próprias playlists.
+- Para montar uma playlist, dê um nome a ela na tela inicial e toque nas músicas que quer incluir. Ao tocar, ela recomeça quando chega ao fim.
+- Se uma música for renomeada, movida ou apagada no Azure, ela deixa de aparecer nas playlists.
 - No celular, a tela de bloqueio mostra o nome da música e os botões Anterior e Próxima.
 - O sistema não altera nem apaga arquivos no Azure.
 - Alguns formatos, como WMA, não tocam nos navegadores.
