@@ -49,6 +49,19 @@ async function api(path: string, method = "GET", body?: object) {
   return data;
 }
 
+const ICONS = {
+  repeat: "m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3",
+  shuffle: "m18 14 4 4-4 4M18 2l4 4-4 4M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22M2 6h1.972a4 4 0 0 1 3.6 2.2M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45",
+};
+
+function ModeButton({ icon, label, hint, on, onClick }: { icon: keyof typeof ICONS; label: string; hint: string; on: boolean; onClick: () => void }) {
+  return (
+    <button className="mode" aria-label={label} aria-pressed={on} title={hint} onClick={onClick}>
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[icon]}/></svg>
+    </button>
+  );
+}
+
 export default function Player() {
   const [tracks, setTracks] = useState<Track[]>([]);
   const [current, setCurrent] = useState<Track | null>(null);
@@ -317,9 +330,11 @@ export default function Player() {
       {current && <footer className="player">
         <div className="now"><strong>{title(current)}</strong><small>{playingName ?? current.path}</small></div>
         <div className="modes">
-          <button className="secondary" aria-pressed={modes.shuffle} onClick={() => changeModes({ ...modes, shuffle: !modes.shuffle })}>Aleatório</button>
-          {!playingId && <button className="secondary" aria-pressed={modes.repeat} title={modes.repeat ? "Ao acabar, recomeça esta pasta" : "Ao acabar, segue para a próxima pasta"}
-            onClick={() => changeModes({ ...modes, repeat: !modes.repeat })}>Repetir pasta</button>}
+          {!playingId && <ModeButton icon="repeat" label="Repetir pasta" on={modes.repeat}
+            hint={modes.repeat ? "Repetir pasta: ligado" : "Repetir pasta: desligado (segue para a próxima)"}
+            onClick={() => changeModes({ ...modes, repeat: !modes.repeat })}/>}
+          <ModeButton icon="shuffle" label="Aleatório" on={modes.shuffle} hint={`Aleatório: ${modes.shuffle ? "ligado" : "desligado"}`}
+            onClick={() => changeModes({ ...modes, shuffle: !modes.shuffle })}/>
           <button className="secondary" aria-expanded={sending} aria-controls="send" onClick={() => setSending(!sending)}>+ Playlist</button>
         </div>
         {sending && <section id="send" className="send" aria-label="Adicionar à playlist">
