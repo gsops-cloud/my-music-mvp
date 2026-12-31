@@ -47,7 +47,8 @@ Ao mudar uma variável na Vercel, faça um novo deploy para ela valer.
 ## Como funciona
 - As pastas do player são as pastas do contêiner. Para criar uma, envie as músicas dentro dela (ex.: `forro/musica.mp3`).
 - Ao tocar, o servidor gera um link temporário (6 horas), só de leitura e válido para aquela música. O navegador toca direto do Azure.
-- No fim de uma pasta, o player continua na próxima; depois da última, volta à primeira.
+- No fim de uma pasta, o player continua na próxima; depois da última, volta à primeira. Com **Repetir pasta** ligado, ele fica na mesma pasta e recomeça.
+- **Aleatório** embaralha a pasta ou playlist e só repete uma música depois de tocar todas. As duas escolhas ficam salvas no navegador.
 - Várias pessoas podem usar ao mesmo tempo. Todas veem a mesma biblioteca, mas cada uma só vê as próprias playlists.
 - Para montar uma playlist, dê um nome a ela na tela inicial, abra as pastas e toque nas músicas que quer incluir. Durante uma música, o botão **+ Playlist** do player envia a que está tocando para uma playlist existente ou nova. Ao tocar, ela recomeça quando chega ao fim.
 - Se uma música for renomeada, movida ou apagada no Azure, ela deixa de aparecer nas playlists.

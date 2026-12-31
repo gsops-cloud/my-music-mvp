@@ -25,6 +25,18 @@ function readHash() {
 }
 const title = (track: Track) => track.name.replace(/\.[^.]+$/, "");
 
+const MODES_KEY = "modo-de-tocar";
+function shuffled<T>(list: T[]) {
+  const mixed = [...list];
+  for (let i = mixed.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [mixed[i], mixed[j]] = [mixed[j], mixed[i]];
+  }
+  return mixed;
+}
+/** Embaralha deixando a música em primeiro lugar. */
+const shuffledFrom = (track: Track, list: Track[]) => [track, ...shuffled(list.filter(item => item.id !== track.id))];
+
 const problem = (error: unknown) => error instanceof TypeError ? "O servidor não respondeu. Verifique sua conexão."
   : error instanceof Error ? error.message : "Erro inesperado.";
 
@@ -51,6 +63,7 @@ export default function Player() {
   const [picking, setPicking] = useState(false); // Escolhendo músicas para a playlist aberta.
   const [sending, setSending] = useState(false); // Painel "adicionar à playlist" do player.
   const [playingId, setPlayingId] = useState(""); // Playlist de onde vem a música atual.
+  const [modes, setModes] = useState({ shuffle: false, repeat: false });
   const [saving, setSaving] = useState<string[]>([]);
 
   // Separado da biblioteca: se as playlists falharem, as músicas continuam tocando.
@@ -73,7 +86,13 @@ export default function Player() {
     } finally { setLoading(false); }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    try {
+      const saved = JSON.parse(localStorage.getItem(MODES_KEY) || "{}");
+      setModes({ shuffle: saved.shuffle === true, repeat: saved.repeat === true });
+    } catch { /* Sem escolha salva: usa o padrão. */ }
+  }, []);
 
   // A pasta aberta fica no endereço (#/forro), então o botão Voltar do navegador funciona.
   useEffect(() => {
@@ -119,26 +138,48 @@ export default function Player() {
   const parent = folder.split("/").slice(0, -1).join("/");
 
   // A fila é a lista de onde a música foi escolhida e continua tocando ao navegar por outras pastas.
-  function play(track: Track, list: Track[], from = "") { setStatus(""); setQueue(list); setCurrent(track); setPlayingId(from); }
+  function start(track: Track, list: Track[], from = "") { setStatus(""); setQueue(list); setCurrent(track); setPlayingId(from); }
+  function play(track: Track, list: Track[], from = "") { start(track, modes.shuffle ? shuffledFrom(track, list) : list, from); }
 
-  // No fim da playlist, recomeça. No fim da pasta, segue para a próxima; depois da última, volta à primeira.
+  // A fila atual, já com o que foi adicionado ou removido da playlist enquanto ela tocava.
+  function currentQueue(playing: Track) {
+    const source = playlists?.find(item => item.id === playingId);
+    if (!source) return queue;
+    const songs = songsOf(source);
+    const wanted = new Set(songs.map(track => track.id)), queued = new Set(queue.map(track => track.id));
+    return [...queue.filter(track => track.id === playing.id || wanted.has(track.id)), ...songs.filter(track => !queued.has(track.id))];
+  }
+
+  // No fim da playlist, ou da pasta com "Repetir pasta", recomeça. Senão, segue para a próxima pasta; depois da última, volta à primeira.
   function skip(step: 1 | -1) {
     if (!current) return;
-    if (playingId) {
-      // Aproveita o que foi adicionado ou removido enquanto a playlist tocava.
-      const source = playlists?.find(item => item.id === playingId);
-      const songs = source ? songsOf(source) : queue;
-      const list = [...queue.filter(track => track.id === current.id || songs.includes(track)), ...songs.filter(track => !queue.includes(track))];
-      const next = list.at((list.findIndex(track => track.id === current.id) + step) % list.length);
-      if (next) play(next, list, playingId);
+    const list = currentQueue(current);
+    const next = list[list.findIndex(track => track.id === current.id) + step];
+    if (next) { start(next, list, playingId); return; }
+    if (playingId || modes.repeat) {
+      if (step < 0) { start(list[list.length - 1], list, playingId); return; }
+      // Nova rodada em outra ordem, com a música que acabou de tocar por último.
+      const round = modes.shuffle ? [...shuffledFrom(current, list).slice(1), current] : list;
+      start(round[0], round, playingId);
       return;
     }
-    const next = queue[queue.findIndex(track => track.id === current.id) + step];
-    if (next) { play(next, queue); return; }
     const paths = [...new Set(tracks.map(track => track.path))];
     const path = paths.at((paths.indexOf(current.path) + step) % paths.length);
-    const list = tracks.filter(track => track.path === path);
-    if (list.length) play(list[step > 0 ? 0 : list.length - 1], list);
+    const inFolder = tracks.filter(track => track.path === path);
+    const order = modes.shuffle ? shuffled(inFolder) : inFolder;
+    if (order.length) start(order[step > 0 ? 0 : order.length - 1], order);
+  }
+
+  function changeModes(next: typeof modes) {
+    setModes(next);
+    try { localStorage.setItem(MODES_KEY, JSON.stringify(next)); } catch { /* Navegação privada. */ }
+    if (!current || next.shuffle === modes.shuffle) return;
+    // Reordena a fila sem interromper a música atual.
+    const list = currentQueue(current);
+    if (next.shuffle) { setQueue(shuffledFrom(current, list)); return; }
+    const source = playlists?.find(item => item.id === playingId);
+    const position = new Map((source ? source.tracks : tracks.map(track => track.id)).map((id, index) => [id, index]));
+    setQueue([...list].sort((one, other) => (position.get(one.id) ?? 0) - (position.get(other.id) ?? 0)));
   }
 
   // Com uma música, a playlist nova já nasce com ela; sem, abre as pastas para escolher.
@@ -275,7 +316,12 @@ export default function Player() {
 
       {current && <footer className="player">
         <div className="now"><strong>{title(current)}</strong><small>{playingName ?? current.path}</small></div>
-        <button className="secondary" aria-expanded={sending} aria-controls="send" onClick={() => setSending(!sending)}>+ Playlist</button>
+        <div className="modes">
+          <button className="secondary" aria-pressed={modes.shuffle} onClick={() => changeModes({ ...modes, shuffle: !modes.shuffle })}>Aleatório</button>
+          {!playingId && <button className="secondary" aria-pressed={modes.repeat} title={modes.repeat ? "Ao acabar, recomeça esta pasta" : "Ao acabar, segue para a próxima pasta"}
+            onClick={() => changeModes({ ...modes, repeat: !modes.repeat })}>Repetir pasta</button>}
+          <button className="secondary" aria-expanded={sending} aria-controls="send" onClick={() => setSending(!sending)}>+ Playlist</button>
+        </div>
         {sending && <section id="send" className="send" aria-label="Adicionar à playlist">
           <div className="send-title"><strong>Adicionar &quot;{title(current)}&quot; à playlist</strong>
             <button className="remove" aria-label="Fechar" onClick={() => setSending(false)}>✕</button></div>

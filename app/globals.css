@@ -120,3 +120,16 @@ h2 + .folders, .create + .folders { margin-top: 16px; }
 .send .track { padding: 9px 8px; }
 main:has(.send) { padding-bottom: calc(45vh + 220px); }
 main:has(.send):has(.mixer) { padding-bottom: calc(45vh + 640px); }
+.modes { order: 1; flex: 1 0 100%; display: flex; justify-content: center; gap: 10px; }
+.modes [aria-pressed="true"] { background: #f04452; color: #0b0b0d; }
+main:has(.player) { padding-bottom: 210px; }
+main:has(.mixer) { padding-bottom: 600px; }
+main:has(.send) { padding-bottom: calc(45vh + 280px); }
+main:has(.send):has(.mixer) { padding-bottom: calc(45vh + 700px); }
+@media (max-width: 600px) {
+  .modes > button { flex: 1 1 auto; padding: 11px 10px; }
+  main:has(.player) { padding-bottom: 280px; }
+  main:has(.mixer) { padding-bottom: 700px; }
+  main:has(.send) { padding-bottom: calc(45vh + 280px); }
+  main:has(.send):has(.mixer) { padding-bottom: calc(45vh + 700px); }
+}
